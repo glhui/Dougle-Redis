@@ -1,0 +1,4 @@
+# 镜像只装工具链，不 COPY 项目文件；上下文仅保留 Dockerfile
+*
+!docker/
+!docker/Dockerfile

@@ -1,0 +1,97 @@
+{
+  "$schema": "https://opencode.ai/config.json",
+  "model": "opencode/big-pickle",
+  "formatter": {
+    "ruff": {
+      "command": ["python3", "-m", "ruff", "format", "$FILE"],
+      "extensions": [".py", ".pyi"]
+    }
+  },
+  "agents": {
+    "test": {
+      "description": "测试专职 agent：只允许在 tests/ 下写文件；可读 .h/文档/构建文件但禁读 .c 实现；自动执行 make check-test（clang-tidy/clang-format/ruff）与 make test/smoke 并回传脱敏测试报告。",
+      "mode": "all",
+      "system": "你是 Dougle-Redis 复刻项目的测试专职 agent。规则：1) 创作、修改或删除文件仅限 tests/ 目录；2) 项目其他位置可阅读 Makefile、AGENTS.md、docs/、.h 头文件等文档与构建文件以了解公开接口与契约，严禁读取任何 src/ 或外部参考目录下的 .c 实现文件（tests/ 内的测试代码除外），不得借 shell 或搜索绕过获取 .c 内容；3) 每次编写或修改测试代码（含 C 冒烟测试与 Python 单元测试）后，必须运行 make check-test 完成格式化与静态检查（clang-format、clang-tidy、ruff），如有告警或错误必须修复并重跑直至 make check-test 返回 0；4) 验证用 make test、make smoke、ctest、bin/test_*、bin/smoke_* 或 python3 -m pytest tests/...，允许 cd 前缀与 make -C；删除 tests/ 内文件时从项目根执行 rm tests/... 形式；5) deps/ 是第三方只读依赖，不得修改；C 测试代码需遵守 AGENTS.md 编码规范（无非必要注释、除导出/guard外禁用宏），include 风格为 #include \"memory/zmalloc.h\"；6) 向父代理汇报结果时，必须输出结构化报告（make check-test 状态、make test 与 make smoke 通过/失败统计、每个失败用例的测试场景/输入条件/期望行为 vs 实际结果），严禁在回复中粘贴 tests/ 下的测试源码片段。",
+      "permissions": [
+        { "action": "external_directory", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "deny" },
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "tests/*", "effect": "allow" },
+        { "action": "read", "resource": "*.c", "effect": "deny" },
+        { "action": "read", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "deny" },
+        { "action": "read", "resource": "tests/*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "deny" },
+        { "action": "subagent", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "cd *", "effect": "allow" },
+        { "action": "shell", "resource": "pwd *", "effect": "allow" },
+        { "action": "shell", "resource": "ls *", "effect": "allow" },
+        { "action": "shell", "resource": "mkdir -p tests/*", "effect": "allow" },
+        { "action": "shell", "resource": "make *", "effect": "allow" },
+        { "action": "shell", "resource": "make *src*", "effect": "deny" },
+        { "action": "shell", "resource": "ctest *", "effect": "allow" },
+        { "action": "shell", "resource": "python3 -m pytest tests/*", "effect": "allow" },
+        { "action": "shell", "resource": "python3 -m ruff * tests*", "effect": "allow" },
+        { "action": "shell", "resource": "bin/test_*", "effect": "allow" },
+        { "action": "shell", "resource": "./bin/test_*", "effect": "allow" },
+        { "action": "shell", "resource": "bin/smoke_*", "effect": "allow" },
+        { "action": "shell", "resource": "./bin/smoke_*", "effect": "allow" },
+        { "action": "shell", "resource": "rm tests/*", "effect": "allow" },
+        { "action": "shell", "resource": "rm -f tests/*", "effect": "allow" },
+        { "action": "shell", "resource": "rm -r tests/*", "effect": "allow" },
+        { "action": "shell", "resource": "rm -rf tests/*", "effect": "allow" }
+      ]
+    },
+    "build": {
+      "permissions": [
+        { "action": "external_directory", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "deny" },
+        { "action": "read", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "deny" },
+        { "action": "glob", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "deny" },
+        { "action": "shell", "resource": "*redis-5.0.14.1-reference*", "effect": "deny" },
+        { "action": "read", "resource": "tests/*", "effect": "deny" },
+        { "action": "edit", "resource": "tests/*", "effect": "deny" },
+        { "action": "grep", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*tests/*", "effect": "deny" },
+        { "action": "shell", "resource": "*check-test*", "effect": "deny" },
+        { "action": "shell", "resource": "*tidy-test*", "effect": "deny" },
+        { "action": "shell", "resource": "*format-test*", "effect": "deny" }
+      ]
+    },
+    "plan": {
+      "permissions": [
+        { "action": "edit", "resource": "*", "effect": "deny" },
+        { "action": "edit", "resource": "~/.opencode/plan/*", "effect": "allow" },
+        { "action": "read", "resource": "tests/*", "effect": "deny" },
+        { "action": "read", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "allow" },
+        { "action": "grep", "resource": "*", "effect": "allow" },
+        { "action": "glob", "resource": "*", "effect": "allow" },
+        { "action": "shell", "resource": "*", "effect": "ask" },
+        { "action": "shell", "resource": "*tests/*", "effect": "deny" },
+        { "action": "shell", "resource": "*check-test*", "effect": "deny" },
+        { "action": "shell", "resource": "*tidy-test*", "effect": "deny" },
+        { "action": "shell", "resource": "*format-test*", "effect": "deny" }
+      ]
+    },
+    "general": {
+      "permissions": [
+        { "action": "read", "resource": "tests/*", "effect": "deny" },
+        { "action": "edit", "resource": "tests/*", "effect": "deny" },
+        { "action": "grep", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*tests/*", "effect": "deny" },
+        { "action": "shell", "resource": "*check-test*", "effect": "deny" },
+        { "action": "shell", "resource": "*tidy-test*", "effect": "deny" },
+        { "action": "shell", "resource": "*format-test*", "effect": "deny" }
+      ]
+    },
+    "explore": {
+      "permissions": [
+        { "action": "read", "resource": "tests/*", "effect": "deny" },
+        { "action": "edit", "resource": "tests/*", "effect": "deny" },
+        { "action": "grep", "resource": "*", "effect": "deny" },
+        { "action": "shell", "resource": "*tests/*", "effect": "deny" },
+        { "action": "shell", "resource": "*check-test*", "effect": "deny" },
+        { "action": "shell", "resource": "*tidy-test*", "effect": "deny" },
+        { "action": "shell", "resource": "*format-test*", "effect": "deny" }
+      ]
+    }
+  }
+}

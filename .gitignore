@@ -1,0 +1,35 @@
+# 构建产物
+bin/
+*.o
+*.d
+*.a
+build/
+
+# deps 构建产物（源码保留，生成物忽略）
+deps/.make-*
+deps/jemalloc
+deps/jemalloc-5.2.1/Makefile
+deps/jemalloc-5.2.1/config.stamp
+deps/jemalloc-5.2.1/configure
+deps/jemalloc-5.2.1/bin/
+deps/jemalloc-5.2.1/include/jemalloc/internal/
+deps/jemalloc-5.2.1/include/jemalloc/jemalloc.h
+deps/jemalloc-5.2.1/include/jemalloc/jemalloc_defs.h
+deps/jemalloc-5.2.1/include/jemalloc/jemalloc_macros.h
+deps/jemalloc-5.2.1/include/jemalloc/jemalloc_protos.h
+deps/jemalloc-5.2.1/include/jemalloc/jemalloc_rename.h
+deps/jemalloc-5.2.1/include/jemalloc/jemalloc_typedefs.h
+deps/jemalloc-5.2.1/lib/
+deps/jemalloc-5.2.1/share/
+deps/jemalloc-5.2.1/doc/jemalloc.3
+deps/jemalloc-5.2.1/doc/jemalloc.html
+deps/lua/src/liblua.a
+deps/lua/src/lua
+deps/lua/src/luac
+deps/hiredis/libhiredis.a
+deps/linenoise/linenoise.o
+
+# 编辑器 / 系统
+.vscode/ipch/
+*.swp
+.DS_Store
