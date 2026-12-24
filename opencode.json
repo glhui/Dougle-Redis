@@ -3,94 +3,1098 @@
   "model": "opencode/big-pickle",
   "formatter": {
     "ruff": {
-      "command": ["python3", "-m", "ruff", "format", "$FILE"],
-      "extensions": [".py", ".pyi"]
+      "command": [
+        "python3",
+        "-m",
+        "ruff",
+        "format",
+        "$FILE"
+      ],
+      "extensions": [
+        ".py",
+        ".pyi"
+      ]
     }
   },
+  "permissions": [
+    {
+      "action": "edit",
+      "resource": "deps/*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git add *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git commit *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git push *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git merge *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git rebase *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git reset *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git checkout *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git switch *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git restore *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git clean *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git tag *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git stash *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git cherry-pick *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git revert *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git am *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git apply *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git rm *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git mv *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git branch -d *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git branch -D *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git branch -m *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git branch -M *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git * add *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git * commit *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git * push *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git * merge *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git * rebase *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git * reset *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git * checkout *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git * restore *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "git * clean *",
+      "effect": "deny"
+    },
+    {
+      "action": "shell",
+      "resource": "*harness.py approve*",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "docs/learning/PROFILE.md",
+      "effect": "deny"
+    },
+    {
+      "action": "edit",
+      "resource": "docs/learning/GLOSSARY.md",
+      "effect": "deny"
+    }
+  ],
   "agents": {
     "test": {
-      "description": "测试专职 agent：只允许在 tests/ 下写文件；可读 .h/文档/构建文件但禁读 .c 实现；自动执行 make check-test（clang-tidy/clang-format/ruff）与 make test/smoke 并回传脱敏测试报告。",
+      "description": "Test · 仅凭接口契约独立设计测试",
       "mode": "all",
-      "system": "你是 Dougle-Redis 复刻项目的测试专职 agent。规则：1) 创作、修改或删除文件仅限 tests/ 目录；2) 项目其他位置可阅读 Makefile、AGENTS.md、docs/、.h 头文件等文档与构建文件以了解公开接口与契约，严禁读取任何 src/ 或外部参考目录下的 .c 实现文件（tests/ 内的测试代码除外），不得借 shell 或搜索绕过获取 .c 内容；3) 每次编写或修改测试代码（含 C 冒烟测试与 Python 单元测试）后，必须运行 make check-test 完成格式化与静态检查（clang-format、clang-tidy、ruff），如有告警或错误必须修复并重跑直至 make check-test 返回 0；4) 验证用 make test、make smoke、ctest、bin/test_*、bin/smoke_* 或 python3 -m pytest tests/...，允许 cd 前缀与 make -C；删除 tests/ 内文件时从项目根执行 rm tests/... 形式；5) deps/ 是第三方只读依赖，不得修改；C 测试代码需遵守 AGENTS.md 编码规范（无非必要注释、除导出/guard外禁用宏），include 风格为 #include \"memory/zmalloc.h\"；6) 向父代理汇报结果时，必须输出结构化报告（make check-test 状态、make test 与 make smoke 通过/失败统计、每个失败用例的测试场景/输入条件/期望行为 vs 实际结果），严禁在回复中粘贴 tests/ 下的测试源码片段。",
+      "system": "先执行 python3 scripts/harness.py ready <mod>，失败停止。以登记的规格与公开头文件为准。遇到歧义只报告编号和问题，退回 Plan。遵循 AGENTS.md，中文简报，英文技术术语。不得代为批准或执行 Git 写操作。只读契约和 tests/，只写 tests/。不看实现、学习笔记、参考源码或报告。动态库使用 DOUGLE_TEST_LIB，缺省 build/libdougle_test.so。只运行 make check-test MOD=<mod>。不编译实现，不加载动态库。仅反馈契约覆盖与静态检查状态，严禁传出测试源码、路径、原始日志。 每个关键断言必须用 DIAG: 单行给出契约编号、输入特征、关键参数、expected 和 actual，禁止测试源码、路径和敏感数据。断言预期独立依据契约推导并核对。收到脱敏反馈时先判断自己的 oracle 和断言是否符合契约，确认有误才修正。 所有验证契约行为的断言都要独立说明条款、场景、关键参数、expected 和实际观察到的 actual。循环、参数化测试、随机种子和辅助函数中的断言也必须传递当前场景。Python 用单行 DIAG: 格式，C 失败时向 stderr 输出含 expected 和 actual 的单行摘要并非零退出。完整要求见 .opencode/commands/test-mod.md，禁止输出源码、路径、敏感数据或整份大输入。",
       "permissions": [
-        { "action": "external_directory", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "deny" },
-        { "action": "edit", "resource": "*", "effect": "deny" },
-        { "action": "edit", "resource": "tests/*", "effect": "allow" },
-        { "action": "read", "resource": "*.c", "effect": "deny" },
-        { "action": "read", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "deny" },
-        { "action": "read", "resource": "tests/*", "effect": "allow" },
-        { "action": "grep", "resource": "*", "effect": "deny" },
-        { "action": "subagent", "resource": "*", "effect": "deny" },
-        { "action": "shell", "resource": "*", "effect": "deny" },
-        { "action": "shell", "resource": "cd *", "effect": "allow" },
-        { "action": "shell", "resource": "pwd *", "effect": "allow" },
-        { "action": "shell", "resource": "ls *", "effect": "allow" },
-        { "action": "shell", "resource": "mkdir -p tests/*", "effect": "allow" },
-        { "action": "shell", "resource": "make *", "effect": "allow" },
-        { "action": "shell", "resource": "make *src*", "effect": "deny" },
-        { "action": "shell", "resource": "ctest *", "effect": "allow" },
-        { "action": "shell", "resource": "python3 -m pytest tests/*", "effect": "allow" },
-        { "action": "shell", "resource": "python3 -m ruff * tests*", "effect": "allow" },
-        { "action": "shell", "resource": "bin/test_*", "effect": "allow" },
-        { "action": "shell", "resource": "./bin/test_*", "effect": "allow" },
-        { "action": "shell", "resource": "bin/smoke_*", "effect": "allow" },
-        { "action": "shell", "resource": "./bin/smoke_*", "effect": "allow" },
-        { "action": "shell", "resource": "rm tests/*", "effect": "allow" },
-        { "action": "shell", "resource": "rm -f tests/*", "effect": "allow" },
-        { "action": "shell", "resource": "rm -r tests/*", "effect": "allow" },
-        { "action": "shell", "resource": "rm -rf tests/*", "effect": "allow" }
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "AGENTS.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "specs/modules.json",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "specs/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "src/*.h",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "tests/*",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".clang-*",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "ruff.toml",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "tests/*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py ready *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "make check-test MOD=*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py check-test *",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*.env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/commands/test-mod.md",
+          "effect": "allow"
+        }
       ]
     },
     "build": {
+      "description": "Build · 按接口实现，修复时只接收脱敏报告",
+      "mode": "all",
+      "system": "先执行 python3 scripts/harness.py ready <mod>，失败停止。以登记的规格与公开头文件为准。遇到歧义只报告编号和问题，退回 Plan。遵循 AGENTS.md，中文简报，英文技术术语。不得代为批准或执行 Git 写操作。只在目标 src/ 模块编辑 .c。不读测试、笔记和参考源码，不改契约。修复时只参考本轮 build/reports/<mod>.md。运行 make build-mod MOD=<mod>，确认 build=DONE，不执行测试。只报告范围、状态和阻塞项。",
       "permissions": [
-        { "action": "external_directory", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "deny" },
-        { "action": "read", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "deny" },
-        { "action": "glob", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "deny" },
-        { "action": "shell", "resource": "*redis-5.0.14.1-reference*", "effect": "deny" },
-        { "action": "read", "resource": "tests/*", "effect": "deny" },
-        { "action": "edit", "resource": "tests/*", "effect": "deny" },
-        { "action": "grep", "resource": "*", "effect": "deny" },
-        { "action": "shell", "resource": "*tests/*", "effect": "deny" },
-        { "action": "shell", "resource": "*check-test*", "effect": "deny" },
-        { "action": "shell", "resource": "*tidy-test*", "effect": "deny" },
-        { "action": "shell", "resource": "*format-test*", "effect": "deny" }
-      ]
-    },
-    "plan": {
-      "permissions": [
-        { "action": "edit", "resource": "*", "effect": "deny" },
-        { "action": "edit", "resource": "~/.opencode/plan/*", "effect": "allow" },
-        { "action": "read", "resource": "tests/*", "effect": "deny" },
-        { "action": "read", "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*", "effect": "allow" },
-        { "action": "grep", "resource": "*", "effect": "allow" },
-        { "action": "glob", "resource": "*", "effect": "allow" },
-        { "action": "shell", "resource": "*", "effect": "ask" },
-        { "action": "shell", "resource": "*tests/*", "effect": "deny" },
-        { "action": "shell", "resource": "*check-test*", "effect": "deny" },
-        { "action": "shell", "resource": "*tidy-test*", "effect": "deny" },
-        { "action": "shell", "resource": "*format-test*", "effect": "deny" }
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "AGENTS.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "specs/modules.json",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "specs/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "src/*.h",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "src/*.c",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "build/reports/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".clang-*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "src/*.c",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py ready *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "make build-mod MOD=*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py build *",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*.env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.*",
+          "effect": "deny"
+        }
       ]
     },
     "general": {
       "permissions": [
-        { "action": "read", "resource": "tests/*", "effect": "deny" },
-        { "action": "edit", "resource": "tests/*", "effect": "deny" },
-        { "action": "grep", "resource": "*", "effect": "deny" },
-        { "action": "shell", "resource": "*tests/*", "effect": "deny" },
-        { "action": "shell", "resource": "*check-test*", "effect": "deny" },
-        { "action": "shell", "resource": "*tidy-test*", "effect": "deny" },
-        { "action": "shell", "resource": "*format-test*", "effect": "deny" }
+        {
+          "action": "external_directory",
+          "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*redis-5.0.14.1-reference*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*redis-5.0.14.1-reference*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "tests/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "tests/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "deps/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "build/reports/*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*tests*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git show *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff --stat *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff src/*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*tests*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*check-test*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*tidy-test*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*format-test*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*test-mod*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "make test *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "make smoke *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*pytest*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*ctest*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "docs/learning/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "docs/learning/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "specs/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "src/*.h",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*harness.py approve*",
+          "effect": "deny"
+        }
       ]
     },
     "explore": {
       "permissions": [
-        { "action": "read", "resource": "tests/*", "effect": "deny" },
-        { "action": "edit", "resource": "tests/*", "effect": "deny" },
-        { "action": "grep", "resource": "*", "effect": "deny" },
-        { "action": "shell", "resource": "*tests/*", "effect": "deny" },
-        { "action": "shell", "resource": "*check-test*", "effect": "deny" },
-        { "action": "shell", "resource": "*tidy-test*", "effect": "deny" },
-        { "action": "shell", "resource": "*format-test*", "effect": "deny" }
+        {
+          "action": "external_directory",
+          "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*redis-5.0.14.1-reference*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*redis-5.0.14.1-reference*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "tests/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*tests*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git show *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff --stat *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "git diff src/*",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "*tests*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*check-test*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*tidy-test*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*format-test*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*test-mod*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "make test *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "make smoke *",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*pytest*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*ctest*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "docs/learning/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "docs/learning/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "specs/*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "src/*.h",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*harness.py approve*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "spec": {
+      "description": "Plan · 规划接口和供人阅读的中文概览",
+      "mode": "primary",
+      "system": "你负责 Plan。遵循 .opencode/commands/plan-mod.md。中文叙述，英文技术术语。只在明确规划时写模块笔记、契约和公开头文件。先读 PROFILE.md 与 GLOSSARY.md。写好后用 plan-done 登记，停在人工审核。禁止代为批准、实施或提交。 命令中若有未展开的参数，按本次请求替换。已收到完整命令时不必重复读命令文件。",
+      "permissions": [
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "AGENTS.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "specs/modules.json",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "specs/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "src/*.h",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "docs/*",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "src/*.c",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/commands/plan-mod.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".clang-*",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "specs/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "src/*.h",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "docs/learning/modules/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py plan-done *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "clang-format -i src/*.h",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "clang-format --dry-run --Werror src/*.h",
+          "effect": "allow"
+        },
+        {
+          "action": "external_directory",
+          "resource": "/home/dougle/dog-make-code/redis-5.0.14.1-reference/*",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*.env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "tutor": {
+      "description": "Learn · 简短回答或按主题补充笔记",
+      "mode": "primary",
+      "system": "用中文解释计算机知识，专业术语保留英文。遵循 .opencode/commands/learn-mod.md，先读阅读偏好。默认只讲概览。只更新指定模块笔记。禁止修改契约、代码、状态和用户的术语表。仅用户明确请求且 verify=PASS 时查阅当前实现。",
+      "permissions": [
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "AGENTS.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "specs/modules.json",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "specs/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "src/*.h",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "docs/learning/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "src/*.c",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": ".opencode/commands/learn-mod.md",
+          "effect": "allow"
+        },
+        {
+          "action": "edit",
+          "resource": "docs/learning/modules/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py status *",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*.env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "flow": {
+      "description": "Verify · 分派独立会话并处理脱敏报告",
+      "mode": "primary",
+      "system": "你只调度，不写代码。先运行 python3 scripts/harness.py ready <mod>，失败就停。build 和 test 一律用独立 subagent，不传父会话、历史、参考源码或另一角色的内容。仅传模块名、契约路径、任务和必要的脱敏失败特征。等子会话全部结束，禁止并行执行 Gate。\nGate 规则：执行 make gate-mod MOD=<mod>，只看本轮脱敏报告。PASS 才算通过。SKIP 明示未验证。FAIL 先分类。实现与契约冲突交 build，仅修 .c。测试静态检查错误或能证明测试违约才交 test，只传契约编号与偏差。歧义退回 Plan。环境异常、原因不明或重复无进展立即停止。修复后重跑 Gate，最多三轮。最后执行 python3 scripts/harness.py status <mod>，中文汇报结果、阻塞点和下一步。由用户手动提交。 测试断言失败不自动认定为实现错误。先让独立 test 会话依据契约和脱敏摘要复核测试的输入、oracle、断言，禁止读取实现；确认测试错误则由其修正，明确违约才交 build。诊断不足时让 test 补充场景和预期实际信息，无法判定就停止并说明，契约有歧义退回 Plan。",
+      "permissions": [
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "edit",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "AGENTS.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "specs/modules.json",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "specs/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "src/*.h",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "build/reports/*.md",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py status *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py ready *",
+          "effect": "allow"
+        },
+        {
+          "action": "shell",
+          "resource": "make gate-mod MOD=*",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "build",
+          "effect": "allow"
+        },
+        {
+          "action": "subagent",
+          "resource": "test",
+          "effect": "allow"
+        },
+        {
+          "action": "read",
+          "resource": "*.env",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "*.env.*",
+          "effect": "deny"
+        }
+      ]
+    },
+    "plan": {
+      "description": "只讨论设计。写入项目契约请用 /plan-mod。",
+      "permissions": [
+        {
+          "action": "external_directory",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "tests/*",
+          "effect": "deny"
+        },
+        {
+          "action": "read",
+          "resource": "build/*",
+          "effect": "deny"
+        },
+        {
+          "action": "glob",
+          "resource": "*tests*",
+          "effect": "deny"
+        },
+        {
+          "action": "grep",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "subagent",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "*",
+          "effect": "deny"
+        },
+        {
+          "action": "shell",
+          "resource": "python3 scripts/harness.py status *",
+          "effect": "allow"
+        }
       ]
     }
   }

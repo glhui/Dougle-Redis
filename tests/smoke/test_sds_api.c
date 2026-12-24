@@ -63,8 +63,8 @@ static size_t type_capacity(const unsigned char type) {
 static int expect_header(Sds s) {
     const unsigned char flags = (unsigned char)s[-1];
     const unsigned char type = sds_type_of(flags);
-    const size_t len = sdslen(s);
-    const size_t alloc = sdsalloc(s);
+    const size_t len = sds_len(s);
+    const size_t alloc = sds_allocated(s);
     const char *problem = NULL;
 
     if (type > SDS_TYPE_64) {
@@ -73,7 +73,7 @@ static int expect_header(Sds s) {
         problem = "header size mismatch";
     } else if (alloc < len) {
         problem = "alloc smaller than len";
-    } else if (sdsavail(s) != alloc - len) {
+    } else if (sds_available(s) != alloc - len) {
         problem = "avail mismatch";
     } else if (s[len] != '\0') {
         problem = "missing terminator";
@@ -132,18 +132,18 @@ static int test_create_thresholds(void) {
     for (i = 0; i < count; i++) {
         const size_t n = sizes[i];
         const size_t used_before = zmalloc_used_memory();
-        char *s = sdsnewlen(buf, n);
+        char *s = sds_new_len(buf, n);
         if (expect_sds(s, expected_from(buf, n))) {
-            sdsfree(s);
+            sds_free(s);
             free(buf);
             return 1;
         }
         if (zmalloc_used_memory() < used_before + n + 1) {
-            sdsfree(s);
+            sds_free(s);
             free(buf);
             return fail("allocation smaller than content");
         }
-        sdsfree(s);
+        sds_free(s);
         if (check_memory(baseline)) {
             free(buf);
             return 1;
@@ -167,18 +167,18 @@ static int test_create_large(void) {
     for (i = 0; i < count; i++) {
         const size_t n = sizes[i];
         const size_t used_before = zmalloc_used_memory();
-        char *s = sdsnewlen(buf, n);
+        char *s = sds_new_len(buf, n);
         if (expect_sds(s, expected_from(buf, n))) {
-            sdsfree(s);
+            sds_free(s);
             free(buf);
             return 1;
         }
         if (zmalloc_used_memory() < used_before + n + 1) {
-            sdsfree(s);
+            sds_free(s);
             free(buf);
             return fail("allocation smaller than content");
         }
-        sdsfree(s);
+        sds_free(s);
         if (check_memory(baseline)) {
             free(buf);
             return 1;
@@ -197,24 +197,24 @@ static int test_binary_safety(void) {
     s_tag = "binary_safety";
     memset(expect_buf, 0, sizeof(expect_buf));
     memcpy(expect_buf, raw, sizeof(raw));
-    s = sdsnewlen(raw, sizeof(raw));
+    s = sds_new_len(raw, sizeof(raw));
     if (expect_sds(s, expected_from(expect_buf, sizeof(raw)))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    s = sdscatlen(s, tail, sizeof(tail));
+    s = sds_concatenate_len(s, tail, sizeof(tail));
     memcpy(expect_buf + sizeof(raw), tail, sizeof(tail));
     if (expect_sds(s, expected_from(expect_buf, sizeof(raw) + sizeof(tail)))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    s = sdscat(s, "X");
+    s = sds_concatenate(s, "X");
     expect_buf[sizeof(raw) + sizeof(tail)] = 'X';
     if (expect_sds(s, expected_from(expect_buf, sizeof(raw) + sizeof(tail) + 1))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsfree(s);
+    sds_free(s);
     return check_memory(baseline);
 }
 
@@ -222,52 +222,52 @@ static int test_new_family(void) {
     const size_t baseline = zmalloc_used_memory();
     char *s;
     s_tag = "new_family";
-    s = sdsnew(NULL);
+    s = sds_new(NULL);
     if (expect_sds(s, expected_text(""))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsfree(s);
-    s = sdsnew("");
+    sds_free(s);
+    s = sds_new("");
     if (expect_sds(s, expected_text(""))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsfree(s);
-    s = sdsnew("hello");
+    sds_free(s);
+    s = sds_new("hello");
     if (expect_sds(s, expected_text("hello"))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsfree(s);
-    s = sdsnew("h\xc3\xa9llo");
+    sds_free(s);
+    s = sds_new("h\xc3\xa9llo");
     if (expect_sds(s, expected_text("h\xc3\xa9llo"))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsfree(s);
-    s = sdsempty();
+    sds_free(s);
+    s = sds_empty();
     if (expect_sds(s, expected_text(""))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    s = sdscat(s, "ab");
+    s = sds_concatenate(s, "ab");
     if (expect_sds(s, expected_text("ab"))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsfree(s);
-    s = sdsnew("ab\0cd");
+    sds_free(s);
+    s = sds_new("ab\0cd");
     if (expect_sds(s, expected_text("ab"))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    s = sdscat(s, "Z");
+    s = sds_concatenate(s, "Z");
     if (expect_sds(s, expected_text("abZ"))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsfree(s);
+    sds_free(s);
     return check_memory(baseline);
 }
 
@@ -286,40 +286,40 @@ static int test_dup_independent(void) {
     memcpy(base_model, data, base_len);
     memcpy(copy_model, data, base_len);
     copy_model[base_len] = 'C';
-    base = sdsnewlen(data, base_len);
-    copy = sdsdup(base);
+    base = sds_new_len(data, base_len);
+    copy = sds_duplicate(base);
     if (expect_sds(base, expected_from(base_model, base_len)) ||
         expect_sds(copy, expected_from(copy_model, base_len))) {
-        sdsfree(base);
-        sdsfree(copy);
+        sds_free(base);
+        sds_free(copy);
         return 1;
     }
-    copy = sdscat(copy, "C");
+    copy = sds_concatenate(copy, "C");
     if (expect_sds(base, expected_from(base_model, base_len)) ||
         expect_sds(copy, expected_from(copy_model, copy_len))) {
-        sdsfree(base);
-        sdsfree(copy);
+        sds_free(base);
+        sds_free(copy);
         return 1;
     }
     base_model[base_len] = 'B';
-    base = sdscat(base, "B");
+    base = sds_concatenate(base, "B");
     if (expect_sds(base, expected_from(base_model, base_len + 1)) ||
         expect_sds(copy, expected_from(copy_model, copy_len))) {
-        sdsfree(base);
-        sdsfree(copy);
+        sds_free(base);
+        sds_free(copy);
         return 1;
     }
-    sdsfree(base);
-    sdsfree(copy);
-    empty = sdsempty();
-    empty_copy = sdsdup(empty);
+    sds_free(base);
+    sds_free(copy);
+    empty = sds_empty();
+    empty_copy = sds_duplicate(empty);
     if (expect_sds(empty_copy, expected_text(""))) {
-        sdsfree(empty);
-        sdsfree(empty_copy);
+        sds_free(empty);
+        sds_free(empty_copy);
         return 1;
     }
-    sdsfree(empty);
-    sdsfree(empty_copy);
+    sds_free(empty);
+    sds_free(empty_copy);
     return check_memory(baseline);
 }
 
@@ -339,9 +339,9 @@ static int test_uninitialized(void) {
     fill_pattern((struct Pattern){.buf = pattern, .len = 70000, .seed = 3u});
     for (i = 0; i < count; i++) {
         const size_t n = sizes[i];
-        char *s = sdsnew_uninitialized(n);
+        char *s = sds_new_uninitialized(n);
         if (s == NULL || s[n] != '\0') {
-            sdsfree(s);
+            sds_free(s);
             free(pattern);
             free(model);
             return fail("uninitialized string contract violated");
@@ -351,14 +351,14 @@ static int test_uninitialized(void) {
         }
         memcpy(model, pattern, n);
         strcpy((char *)(model + n), "tail");
-        s = sdscat(s, "tail");
+        s = sds_concatenate(s, "tail");
         if (expect_sds(s, expected_from(model, n + 4))) {
-            sdsfree(s);
+            sds_free(s);
             free(pattern);
             free(model);
             return 1;
         }
-        sdsfree(s);
+        sds_free(s);
         if (check_memory(baseline)) {
             free(pattern);
             free(model);
@@ -370,47 +370,47 @@ static int test_uninitialized(void) {
     return 0;
 }
 
-static int test_sdsclear(void) {
+static int test_sds_clear(void) {
     const unsigned char data[] = {0x10, 0x00, 0x20, 0x00, 0x30};
     const size_t baseline = zmalloc_used_memory();
     char *s;
     size_t used_before;
-    s_tag = "sdsclear";
-    s = sdsnewlen(data, sizeof(data));
+    s_tag = "sds_clear";
+    s = sds_new_len(data, sizeof(data));
     if (s == NULL) {
-        return fail("sdsnewlen failed");
+        return fail("sds_new_len failed");
     }
     used_before = zmalloc_used_memory();
-    sdsclear(s);
+    sds_clear(s);
     if (s[0] != '\0') {
-        sdsfree(s);
+        sds_free(s);
         return fail("not empty after clear");
     }
     if (zmalloc_used_memory() != used_before) {
-        sdsfree(s);
+        sds_free(s);
         return fail("clear changed allocation");
     }
-    s = sdscat(s, "after");
+    s = sds_concatenate(s, "after");
     if (expect_sds(s, expected_text("after"))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsclear(s);
+    sds_clear(s);
     if (s[0] != '\0') {
-        sdsfree(s);
+        sds_free(s);
         return fail("not empty after second clear");
     }
-    sdsfree(s);
-    s = sdsempty();
+    sds_free(s);
+    s = sds_empty();
     if (s == NULL) {
-        return fail("sdsempty failed");
+        return fail("sds_empty failed");
     }
-    sdsclear(s);
+    sds_clear(s);
     if (s[0] != '\0') {
-        sdsfree(s);
+        sds_free(s);
         return fail("empty clear not terminated");
     }
-    sdsfree(s);
+    sds_free(s);
     return check_memory(baseline);
 }
 
@@ -420,35 +420,35 @@ static int test_make_room_noop(void) {
     char *same;
     size_t used_before;
     s_tag = "make_room_noop";
-    s = sdsnewlen("abc", 3);
+    s = sds_new_len("abc", 3);
     if (s == NULL) {
-        return fail("sdsnewlen failed");
+        return fail("sds_new_len failed");
     }
     used_before = zmalloc_used_memory();
-    same = sdsMakeRoomFor(s, 0);
+    same = sds_make_room_for(s, 0);
     if (same != s || zmalloc_used_memory() != used_before) {
-        sdsfree(same);
+        sds_free(same);
         return fail("addlen=0 changed allocation");
     }
     if (expect_sds(same, expected_text("abc"))) {
-        sdsfree(same);
+        sds_free(same);
         return 1;
     }
-    s = sdsMakeRoomFor(same, 10);
+    s = sds_make_room_for(same, 10);
     if (s == NULL) {
         return fail("make_room failed");
     }
     used_before = zmalloc_used_memory();
-    same = sdsMakeRoomFor(s, 5);
+    same = sds_make_room_for(s, 5);
     if (same != s || zmalloc_used_memory() != used_before) {
-        sdsfree(same);
+        sds_free(same);
         return fail("sufficient room reallocated");
     }
     if (expect_sds(same, expected_text("abc"))) {
-        sdsfree(same);
+        sds_free(same);
         return 1;
     }
-    sdsfree(same);
+    sds_free(same);
     return check_memory(baseline);
 }
 
@@ -465,7 +465,7 @@ struct GrowthCase {
 };
 
 static int probe_grew(const struct ProbeSpec *spec, const size_t probe) {
-    char *s = sdsnewlen(spec->data, spec->len);
+    char *s = sds_new_len(spec->data, spec->len);
     char *made;
     size_t used_before;
     char *next;
@@ -473,21 +473,21 @@ static int probe_grew(const struct ProbeSpec *spec, const size_t probe) {
     if (s == NULL) {
         return -1;
     }
-    made = sdsMakeRoomFor(s, spec->add);
+    made = sds_make_room_for(s, spec->add);
     if (made == NULL) {
-        sdsfree(s);
+        sds_free(s);
         return -1;
     }
     used_before = zmalloc_used_memory();
-    next = sdsMakeRoomFor(made, probe);
+    next = sds_make_room_for(made, probe);
     if (next == NULL) {
-        sdsfree(made);
+        sds_free(made);
         return -1;
     }
     if (next != made || zmalloc_used_memory() != used_before) {
         grew = 1;
     }
-    sdsfree(next);
+    sds_free(next);
     return grew;
 }
 
@@ -587,21 +587,21 @@ static int test_make_room_thresholds(void) {
     fill_pattern((struct Pattern){.buf = extra, .len = sizeof(extra), .seed = 7u});
     for (i = 0; i < count; i++) {
         const size_t b = boundaries[i];
-        char *s = sdsnewlen(buf, b);
+        char *s = sds_new_len(buf, b);
         if (expect_sds(s, expected_from(buf, b))) {
-            sdsfree(s);
+            sds_free(s);
             free(buf);
             free(model);
             return 1;
         }
-        s = sdsMakeRoomFor(s, sizeof(extra));
+        s = sds_make_room_for(s, sizeof(extra));
         if (s == NULL) {
             free(buf);
             free(model);
             return fail("make_room failed");
         }
         if (expect_sds(s, expected_from(buf, b))) {
-            sdsfree(s);
+            sds_free(s);
             free(buf);
             free(model);
             return 1;
@@ -609,14 +609,14 @@ static int test_make_room_thresholds(void) {
         memcpy(s + b, extra, sizeof(extra));
         memcpy(model, buf, b);
         memcpy(model + b, extra, sizeof(extra));
-        sdsIncrLen(s, (ptrdiff_t)sizeof(extra));
+        sds_increment_len(s, (ptrdiff_t)sizeof(extra));
         if (expect_sds(s, expected_from(model, b + sizeof(extra)))) {
-            sdsfree(s);
+            sds_free(s);
             free(buf);
             free(model);
             return 1;
         }
-        sdsfree(s);
+        sds_free(s);
         if (check_memory(baseline)) {
             free(buf);
             free(model);
@@ -636,52 +636,52 @@ static int test_incr_len(void) {
     char *s;
     s_tag = "incr_len";
     memcpy(model, data, sizeof(data));
-    s = sdsnewlen(data, sizeof(data));
-    s = sdsMakeRoomFor(s, 16);
+    s = sds_new_len(data, sizeof(data));
+    s = sds_make_room_for(s, 16);
     if (s == NULL) {
         return fail("make_room failed");
     }
     memcpy(s + sizeof(data), ext, 8);
     memcpy(model + sizeof(data), ext, 8);
-    sdsIncrLen(s, 8);
+    sds_increment_len(s, 8);
     if (expect_sds(s, expected_from(model, 13))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
     memcpy(s + 13, ext + 5, 3);
     memcpy(model + 13, ext + 5, 3);
-    sdsIncrLen(s, 3);
+    sds_increment_len(s, 3);
     if (expect_sds(s, expected_from(model, 16))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsIncrLen(s, 0);
+    sds_increment_len(s, 0);
     if (expect_sds(s, expected_from(model, 16))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsIncrLen(s, -5);
+    sds_increment_len(s, -5);
     if (expect_sds(s, expected_from(model, 11))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsIncrLen(s, -11);
+    sds_increment_len(s, -11);
     if (s[0] != '\0') {
-        sdsfree(s);
+        sds_free(s);
         return fail("shrink to zero not terminated");
     }
-    sdsIncrLen(s, 4);
+    sds_increment_len(s, 4);
     if (s[4] != '\0') {
-        sdsfree(s);
+        sds_free(s);
         return fail("regrow inside capacity not terminated");
     }
-    sdsIncrLen(s, -4);
-    s = sdscat(s, "new");
+    sds_increment_len(s, -4);
+    s = sds_concatenate(s, "new");
     if (expect_sds(s, expected_text("new"))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsfree(s);
+    sds_free(s);
     return check_memory(baseline);
 }
 
@@ -704,8 +704,8 @@ static int test_incr_len_large(void) {
     fill_pattern((struct Pattern){.buf = extra, .len = extra_len, .seed = 9u});
     memcpy(model, base, base_len);
     memcpy(model + base_len, extra, extra_len);
-    s = sdsnewlen(base, base_len);
-    s = sdsMakeRoomFor(s, extra_len);
+    s = sds_new_len(base, base_len);
+    s = sds_make_room_for(s, extra_len);
     if (s == NULL) {
         free(base);
         free(extra);
@@ -713,39 +713,39 @@ static int test_incr_len_large(void) {
         return fail("make_room failed");
     }
     memcpy(s + base_len, extra, extra_len);
-    sdsIncrLen(s, (ptrdiff_t)extra_len);
+    sds_increment_len(s, (ptrdiff_t)extra_len);
     if (expect_sds(s, expected_from(model, base_len + extra_len))) {
-        sdsfree(s);
+        sds_free(s);
         free(base);
         free(extra);
         free(model);
         return 1;
     }
-    sdsIncrLen(s, -2000);
+    sds_increment_len(s, -2000);
     if (expect_sds(s, expected_from(model, base_len + extra_len - 2000))) {
-        sdsfree(s);
+        sds_free(s);
         free(base);
         free(extra);
         free(model);
         return 1;
     }
-    sdsIncrLen(s, -3500);
+    sds_increment_len(s, -3500);
     if (s[0] != '\0') {
-        sdsfree(s);
+        sds_free(s);
         free(base);
         free(extra);
         free(model);
         return fail("large shrink to zero not terminated");
     }
-    s = sdscat(s, "tail");
+    s = sds_concatenate(s, "tail");
     if (expect_sds(s, expected_text("tail"))) {
-        sdsfree(s);
+        sds_free(s);
         free(base);
         free(extra);
         free(model);
         return 1;
     }
-    sdsfree(s);
+    sds_free(s);
     free(base);
     free(extra);
     free(model);
@@ -767,78 +767,78 @@ static int test_cat_ops(void) {
         return fail("harness malloc failed");
     }
     s_tag = "cat_ops";
-    s = sdsempty();
+    s = sds_empty();
     if (s == NULL) {
         free(model);
         free(payload);
-        return fail("sdsempty failed");
+        return fail("sds_empty failed");
     }
-    s = sdscat(s, "hello");
+    s = sds_concatenate(s, "hello");
     if (expect_sds(s, expected_text("hello"))) {
-        sdsfree(s);
+        sds_free(s);
         free(model);
         free(payload);
         return 1;
     }
     used_before = zmalloc_used_memory();
-    s = sdscatlen(s, "ignored", 0);
+    s = sds_concatenate_len(s, "ignored", 0);
     if (s == NULL || expect_sds(s, expected_text("hello")) ||
         zmalloc_used_memory() != used_before) {
-        sdsfree(s);
+        sds_free(s);
         free(model);
         free(payload);
         return fail("catlen len=0 changed state");
     }
-    s = sdscat(s, "");
+    s = sds_concatenate(s, "");
     if (s == NULL || expect_sds(s, expected_text("hello")) ||
         zmalloc_used_memory() != used_before) {
-        sdsfree(s);
+        sds_free(s);
         free(model);
         free(payload);
         return fail("cat empty changed state");
     }
-    sdsfree(s);
+    sds_free(s);
     fill_pattern((struct Pattern){.buf = payload, .len = 4096, .seed = 10u});
     for (i = 0; i < count; i++) {
         const size_t b = boundaries[i];
         const size_t init_len = b - 1;
         fill_pattern(
             (struct Pattern){.buf = model, .len = init_len, .seed = (unsigned int)(i + 11u)});
-        s = sdsnewlen(model, init_len);
-        s = sdscat(s, "a");
+        s = sds_new_len(model, init_len);
+        s = sds_concatenate(s, "a");
         model[init_len] = 'a';
         if (s == NULL || expect_sds(s, expected_from(model, init_len + 1))) {
-            sdsfree(s);
+            sds_free(s);
             free(model);
             free(payload);
             return fail("cat across threshold failed");
         }
-        s = sdscat(s, "b");
+        s = sds_concatenate(s, "b");
         model[init_len + 1] = 'b';
         if (s == NULL || expect_sds(s, expected_from(model, init_len + 2))) {
-            sdsfree(s);
+            sds_free(s);
             free(model);
             free(payload);
             return fail("cat across threshold failed");
         }
-        sdsfree(s);
+        sds_free(s);
         if (check_memory(baseline)) {
             free(model);
             free(payload);
             return 1;
         }
     }
-    s = sdsnewlen("prefix", 6);
-    s = sdscatlen(s, payload, 4096);
+    s = sds_new_len("prefix", 6);
+    s = sds_concatenate_len(s, payload, 4096);
     strcpy((char *)model, "prefix");
     memcpy(model + 6, payload, 4096);
     if (s == NULL || expect_sds(s, expected_from(model, 4102))) {
-        sdsfree(s);
+        sds_free(s);
         free(model);
         free(payload);
         return fail("binary cat failed");
     }
-    sdsfree(s);
+    sds_free(s);
     free(model);
     free(payload);
     return check_memory(baseline);
@@ -850,45 +850,45 @@ static int test_cpy_ops(void) {
     char *s;
     size_t used_before;
     s_tag = "cpy_ops";
-    s = sdsnew("hello world");
+    s = sds_new("hello world");
     if (s == NULL) {
-        return fail("sdsnew failed");
+        return fail("sds_new failed");
     }
     used_before = zmalloc_used_memory();
-    s = sdscpy(s, "short");
+    s = sds_copy(s, "short");
     if (s == NULL || expect_sds(s, expected_text("short")) ||
         zmalloc_used_memory() != used_before) {
-        sdsfree(s);
-        return fail("shorter sdscpy changed allocation");
+        sds_free(s);
+        return fail("shorter sds_copy changed allocation");
     }
-    s = sdscpy(s, "much longer replacement string than before");
+    s = sds_copy(s, "much longer replacement string than before");
     if (s == NULL || expect_sds(s, expected_text("much longer replacement string than before"))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    s = sdscpylen(s, (const char *)binary, sizeof(binary));
+    s = sds_copy_len(s, (const char *)binary, sizeof(binary));
     if (s == NULL || expect_sds(s, expected_from(binary, sizeof(binary)))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    s = sdscpylen(s, (const char *)binary, 0);
+    s = sds_copy_len(s, (const char *)binary, 0);
     if (s == NULL || expect_sds(s, expected_text(""))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    s = sdscpy(s, "");
+    s = sds_copy(s, "");
     if (s == NULL || expect_sds(s, expected_text(""))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsfree(s);
-    s = sdsnew("abcdef");
-    s = sdscpy(s, "ABCDEF");
+    sds_free(s);
+    s = sds_new("abcdef");
+    s = sds_copy(s, "ABCDEF");
     if (s == NULL || expect_sds(s, expected_text("ABCDEF"))) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    sdsfree(s);
+    sds_free(s);
     return check_memory(baseline);
 }
 
@@ -925,22 +925,22 @@ static int test_header_layout(void) {
     for (i = 0; i < count; i++) {
         const size_t n = cases[i].len;
         const unsigned char expected = cases[i].type;
-        char *s = sdsnewlen(buf, n);
+        char *s = sds_new_len(buf, n);
         unsigned char actual;
         if (s == NULL) {
             free(buf);
-            return fail("sdsnewlen failed");
+            return fail("sds_new_len failed");
         }
         actual = sds_type_of((unsigned char)s[-1]);
-        if (actual != expected || expect_header(s) || sdslen(s) != n || sdsalloc(s) != n ||
-            sdsavail(s) != 0 || sds_header_size(s) != 2 * sds_type_width(expected) + 1) {
+        if (actual != expected || expect_header(s) || sds_len(s) != n || sds_allocated(s) != n ||
+            sds_available(s) != 0 || sds_header_size(s) != 2 * sds_type_width(expected) + 1) {
             fprintf(stderr, "FAIL: %s: len=%zu type=%u expected=%u\n", s_tag, n, (unsigned)actual,
                     (unsigned)expected);
-            sdsfree(s);
+            sds_free(s);
             free(buf);
             return 1;
         }
-        sdsfree(s);
+        sds_free(s);
         if (check_memory(baseline)) {
             free(buf);
             return 1;
@@ -954,41 +954,41 @@ static int test_header_after_ops(void) {
     const size_t baseline = zmalloc_used_memory();
     char *s;
     s_tag = "header_after_ops";
-    s = sdsnewlen("abc", 3);
+    s = sds_new_len("abc", 3);
     if (s == NULL || expect_header(s)) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    s = sdsMakeRoomFor(s, 100);
-    if (s == NULL || expect_header(s) || sdsavail(s) < 100) {
-        sdsfree(s);
+    s = sds_make_room_for(s, 100);
+    if (s == NULL || expect_header(s) || sds_available(s) < 100) {
+        sds_free(s);
         return fail("make_room did not reserve room");
     }
     if (memcmp(s, "abc", 3) != 0 || s[3] != '\0') {
-        sdsfree(s);
+        sds_free(s);
         return fail("make_room lost content");
     }
-    sdsIncrLen(s, 5);
-    if (expect_header(s) || sdslen(s) != 8) {
-        sdsfree(s);
+    sds_increment_len(s, 5);
+    if (expect_header(s) || sds_len(s) != 8) {
+        sds_free(s);
         return fail("incr_len header mismatch");
     }
-    s = sdscat(s, "tail");
+    s = sds_concatenate(s, "tail");
     if (s == NULL || expect_header(s)) {
-        sdsfree(s);
+        sds_free(s);
         return 1;
     }
-    s = sdscpy(s, "x");
-    if (s == NULL || expect_header(s) || sdslen(s) != 1) {
-        sdsfree(s);
+    s = sds_copy(s, "x");
+    if (s == NULL || expect_header(s) || sds_len(s) != 1) {
+        sds_free(s);
         return fail("cpy header mismatch");
     }
-    sdsclear(s);
-    if (expect_header(s) || sdslen(s) != 0 || s[0] != '\0') {
-        sdsfree(s);
+    sds_clear(s);
+    if (expect_header(s) || sds_len(s) != 0 || s[0] != '\0') {
+        sds_free(s);
         return fail("clear header mismatch");
     }
-    sdsfree(s);
+    sds_free(s);
     return check_memory(baseline);
 }
 
@@ -996,24 +996,25 @@ static int test_type5_growth(void) {
     const size_t baseline = zmalloc_used_memory();
     char *s;
     s_tag = "type5_growth";
-    s = sdsnewlen("hello", 5);
+    s = sds_new_len("hello", 5);
     if (s == NULL) {
-        return fail("sdsnewlen failed");
+        return fail("sds_new_len failed");
     }
-    if (sds_type_of((unsigned char)s[-1]) != SDS_TYPE_5 || sdslen(s) != 5 || sdsavail(s) != 0) {
-        sdsfree(s);
+    if (sds_type_of((unsigned char)s[-1]) != SDS_TYPE_5 || sds_len(s) != 5 ||
+        sds_available(s) != 0) {
+        sds_free(s);
         return fail("short string is not type5");
     }
-    s = sdsMakeRoomFor(s, 10);
-    if (s == NULL || expect_header(s) || sdsavail(s) < 10) {
-        sdsfree(s);
+    s = sds_make_room_for(s, 10);
+    if (s == NULL || expect_header(s) || sds_available(s) < 10) {
+        sds_free(s);
         return fail("type5 growth did not reserve room");
     }
     if (memcmp(s, "hello", 5) != 0 || s[5] != '\0') {
-        sdsfree(s);
+        sds_free(s);
         return fail("type5 growth lost content");
     }
-    sdsfree(s);
+    sds_free(s);
     return check_memory(baseline);
 }
 
@@ -1028,32 +1029,32 @@ static int test_newlen_null_zero_fill(void) {
     s_tag = "newlen_null_zero_fill";
     for (i = 0; i < count; i++) {
         const size_t n = sizes[i];
-        char *s = sdsnewlen(NULL, n);
+        char *s = sds_new_len(NULL, n);
         if (s == NULL) {
-            return fail("sdsnewlen failed");
+            return fail("sds_new_len failed");
         }
-        if (sdslen(s) != n || expect_header(s)) {
-            sdsfree(s);
+        if (sds_len(s) != n || expect_header(s)) {
+            sds_free(s);
             return 1;
         }
         for (j = 0; j < n; j++) {
             if (s[j] != '\0') {
-                sdsfree(s);
+                sds_free(s);
                 return fail("payload not zero filled");
             }
         }
-        s = sdscatlen(s, zeros, sizeof(zeros));
-        if (s == NULL || sdslen(s) != n + sizeof(zeros) || expect_header(s)) {
-            sdsfree(s);
+        s = sds_concatenate_len(s, zeros, sizeof(zeros));
+        if (s == NULL || sds_len(s) != n + sizeof(zeros) || expect_header(s)) {
+            sds_free(s);
             return fail("zero cat mismatch");
         }
         for (j = 0; j < n + sizeof(zeros); j++) {
             if (s[j] != '\0') {
-                sdsfree(s);
+                sds_free(s);
                 return fail("zero cat content mismatch");
             }
         }
-        sdsfree(s);
+        sds_free(s);
         if (check_memory(baseline)) {
             return 1;
         }
@@ -1069,15 +1070,15 @@ static int test_uninitialized_header(void) {
     s_tag = "uninitialized_header";
     for (i = 0; i < count; i++) {
         const size_t n = sizes[i];
-        char *s = sdsnew_uninitialized(n);
+        char *s = sds_new_uninitialized(n);
         if (s == NULL) {
-            return fail("sdsnew_uninitialized failed");
+            return fail("sds_new_uninitialized failed");
         }
-        if (sdslen(s) != n || sdsalloc(s) < n || s[n] != '\0' || expect_header(s)) {
-            sdsfree(s);
+        if (sds_len(s) != n || sds_allocated(s) < n || s[n] != '\0' || expect_header(s)) {
+            sds_free(s);
             return fail("uninitialized header contract violated");
         }
-        sdsfree(s);
+        sds_free(s);
         if (check_memory(baseline)) {
             return 1;
         }
@@ -1092,23 +1093,23 @@ static int test_clear_preserves_alloc(void) {
     size_t alloc_before;
     s_tag = "clear_preserves_alloc";
     fill_pattern((struct Pattern){.buf = data, .len = sizeof(data), .seed = 13u});
-    s = sdsnewlen(data, sizeof(data));
+    s = sds_new_len(data, sizeof(data));
     if (s == NULL) {
-        return fail("sdsnewlen failed");
+        return fail("sds_new_len failed");
     }
-    alloc_before = sdsalloc(s);
-    sdsclear(s);
-    if (sdslen(s) != 0 || sdsalloc(s) != alloc_before || s[0] != '\0' || expect_header(s)) {
-        sdsfree(s);
+    alloc_before = sds_allocated(s);
+    sds_clear(s);
+    if (sds_len(s) != 0 || sds_allocated(s) != alloc_before || s[0] != '\0' || expect_header(s)) {
+        sds_free(s);
         return fail("clear changed capacity");
     }
-    sdsfree(s);
+    sds_free(s);
     return check_memory(baseline);
 }
 
 static int test_free_null(void) {
     s_tag = "free_null";
-    sdsfree(NULL);
+    sds_free(NULL);
     return 0;
 }
 
@@ -1119,30 +1120,30 @@ static int test_make_room_exact_boundary(void) {
     char *grown;
     size_t avail;
     s_tag = "make_room_exact_boundary";
-    s = sdsnewlen("abc", 3);
+    s = sds_new_len("abc", 3);
     if (s == NULL) {
-        return fail("sdsnewlen failed");
+        return fail("sds_new_len failed");
     }
-    s = sdsMakeRoomFor(s, 10);
+    s = sds_make_room_for(s, 10);
     if (s == NULL) {
         return fail("make_room failed");
     }
-    avail = sdsavail(s);
-    same = sdsMakeRoomFor(s, avail);
+    avail = sds_available(s);
+    same = sds_make_room_for(s, avail);
     if (same != s) {
-        sdsfree(same);
+        sds_free(same);
         return fail("exact avail reallocated");
     }
-    grown = sdsMakeRoomFor(s, avail + 1);
+    grown = sds_make_room_for(s, avail + 1);
     if (grown == s) {
-        sdsfree(grown);
+        sds_free(grown);
         return fail("avail+1 did not grow");
     }
     if (expect_header(grown) || memcmp(grown, "abc", 3) != 0 || grown[3] != '\0') {
-        sdsfree(grown);
+        sds_free(grown);
         return 1;
     }
-    sdsfree(grown);
+    sds_free(grown);
     return check_memory(baseline);
 }
 
@@ -1152,37 +1153,37 @@ static int test_incr_len_full_capacity(void) {
     size_t avail;
     size_t i;
     s_tag = "incr_len_full_capacity";
-    s = sdsnewlen("abc", 3);
+    s = sds_new_len("abc", 3);
     if (s == NULL) {
-        return fail("sdsnewlen failed");
+        return fail("sds_new_len failed");
     }
-    s = sdsMakeRoomFor(s, 5);
+    s = sds_make_room_for(s, 5);
     if (s == NULL) {
         return fail("make_room failed");
     }
-    avail = sdsavail(s);
+    avail = sds_available(s);
     if (avail == 0) {
-        sdsfree(s);
+        sds_free(s);
         return fail("no room reserved");
     }
     for (i = 0; i < avail; i++) {
         s[3 + i] = (char)(unsigned char)(i & 0xffu);
     }
-    sdsIncrLen(s, (ptrdiff_t)avail);
-    if (expect_header(s) || sdsavail(s) != 0 || sdslen(s) != sdsalloc(s)) {
-        sdsfree(s);
+    sds_increment_len(s, (ptrdiff_t)avail);
+    if (expect_header(s) || sds_available(s) != 0 || sds_len(s) != sds_allocated(s)) {
+        sds_free(s);
         return fail("full capacity header mismatch");
     }
-    if (s[sdslen(s)] != '\0') {
-        sdsfree(s);
+    if (s[sds_len(s)] != '\0') {
+        sds_free(s);
         return fail("full capacity not terminated");
     }
-    sdsIncrLen(s, -(ptrdiff_t)sdslen(s));
-    if (expect_header(s) || sdslen(s) != 0 || s[0] != '\0') {
-        sdsfree(s);
+    sds_increment_len(s, -(ptrdiff_t)sds_len(s));
+    if (expect_header(s) || sds_len(s) != 0 || s[0] != '\0') {
+        sds_free(s);
         return fail("right trim to zero mismatch");
     }
-    sdsfree(s);
+    sds_free(s);
     return check_memory(baseline);
 }
 
@@ -1198,25 +1199,25 @@ static int test_fuzz(const unsigned int seed) {
         return fail("harness malloc failed");
     }
     s_tag = "fuzz";
-    cur = sdsempty();
+    cur = sds_empty();
     if (cur == NULL) {
         free(model);
-        return fail("sdsempty failed");
+        return fail("sds_empty failed");
     }
     for (round = 0; round < FUZZ_ROUNDS; round++) {
         const unsigned int op = rng_next(&state) % 7u;
         if (model_len + 512 > FUZZ_MAX_MODEL && op != 3u) {
-            sdsclear(cur);
+            sds_clear(cur);
             model_len = 0;
         }
         switch (op) {
         case 0: {
             const size_t n = (size_t)(rng_next(&state) % 201u);
             fill_pattern((struct Pattern){.buf = chunk, .len = n, .seed = rng_next(&state)});
-            cur = sdscatlen(cur, chunk, n);
+            cur = sds_concatenate_len(cur, chunk, n);
             if (cur == NULL) {
                 free(model);
-                return fail("sdscatlen returned NULL");
+                return fail("sds_concatenate_len returned NULL");
             }
             memcpy(model + model_len, chunk, n);
             model_len += n;
@@ -1225,23 +1226,23 @@ static int test_fuzz(const unsigned int seed) {
         case 1: {
             const size_t n = (size_t)(rng_next(&state) % 201u);
             fill_pattern((struct Pattern){.buf = chunk, .len = n, .seed = rng_next(&state)});
-            cur = sdscpylen(cur, (const char *)chunk, n);
+            cur = sds_copy_len(cur, (const char *)chunk, n);
             if (cur == NULL) {
                 free(model);
-                return fail("sdscpylen returned NULL");
+                return fail("sds_copy_len returned NULL");
             }
             memcpy(model, chunk, n);
             model_len = n;
             break;
         }
         case 2:
-            sdsclear(cur);
+            sds_clear(cur);
             model_len = 0;
             break;
         case 3: {
             const size_t add = (size_t)(rng_next(&state) % 301u);
             if (model_len + add <= FUZZ_MAX_MODEL) {
-                cur = sdsMakeRoomFor(cur, add);
+                cur = sds_make_room_for(cur, add);
                 if (cur == NULL) {
                     free(model);
                     return fail("make_room returned NULL");
@@ -1250,7 +1251,7 @@ static int test_fuzz(const unsigned int seed) {
                 memcpy(cur + model_len, chunk, add);
                 memcpy(model + model_len, chunk, add);
                 model_len += add;
-                sdsIncrLen(cur, (ptrdiff_t)add);
+                sds_increment_len(cur, (ptrdiff_t)add);
             }
             break;
         }
@@ -1260,24 +1261,24 @@ static int test_fuzz(const unsigned int seed) {
                 if (k > model_len) {
                     k = model_len;
                 }
-                sdsIncrLen(cur, -(ptrdiff_t)k);
+                sds_increment_len(cur, -(ptrdiff_t)k);
                 model_len -= k;
             }
             break;
         }
         case 5: {
-            char *copy = sdsdup(cur);
+            char *copy = sds_duplicate(cur);
             if (expect_sds(copy, expected_from(model, model_len))) {
-                sdsfree(copy);
-                sdsfree(cur);
+                sds_free(copy);
+                sds_free(cur);
                 free(model);
                 return 1;
             }
-            sdsfree(copy);
+            sds_free(copy);
             break;
         }
         default:
-            cur = sdsMakeRoomFor(cur, 0);
+            cur = sds_make_room_for(cur, 0);
             if (cur == NULL) {
                 free(model);
                 return fail("make_room(0) returned NULL");
@@ -1285,12 +1286,12 @@ static int test_fuzz(const unsigned int seed) {
             break;
         }
         if (expect_sds(cur, expected_from(model, model_len))) {
-            sdsfree(cur);
+            sds_free(cur);
             free(model);
             return 1;
         }
     }
-    sdsfree(cur);
+    sds_free(cur);
     free(model);
     return check_memory(baseline);
 }
@@ -1324,7 +1325,7 @@ int main(int argc, char **argv) {
     if (test_uninitialized()) {
         return 1;
     }
-    if (test_sdsclear()) {
+    if (test_sds_clear()) {
         return 1;
     }
     if (test_make_room_noop()) {

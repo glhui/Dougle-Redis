@@ -29,7 +29,11 @@ deps/lua/src/luac
 deps/hiredis/libhiredis.a
 deps/linenoise/linenoise.o
 
-# 编辑器 / 系统
+# 编辑器 / 系统 / Python 缓存
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
 .vscode/ipch/
 *.swp
 .DS_Store

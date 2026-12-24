@@ -1,6 +1,7 @@
 Checks: >
   -*,
   bugprone-*,
+  -bugprone-signed-bitwise,
   misc-const-correctness,
   readability-identifier-naming
 

@@ -1,14 +1,10 @@
 ---
-description: 自动执行 编码 -> 静态检查/格式化 -> 双盲测试子代理 -> 缺陷修复 全闭环流水线
-agent: build
+description: 审核后分别启动 Build 和 Test，再串行验证
+agent: flow
 ---
 
-请严格按项目双盲质量门禁闭环完成以下开发任务：
+目标模块 `$1`。补充要求为「$2」。先执行 `python3 scripts/harness.py ready $1`，失败即停。
+对同一份已审核契约，分别启动独立的 build 和 test 子会话。可并行。只传模块名、契约路径和对应阶段任务，不转发对话、源码或另一方结果。build 运行 make build-mod，test 只运行 make check-test，均指定 MOD=$1。
+明确要求仅构建时只启动 build 后停止。测试已就绪且无需更新时复用。等待所需会话全部结束，阻塞就停止。检查 status 后按你的 Gate 规则串行验证。
 
-$ARGUMENTS
-
-执行要求（全程自动推进，不要中途停下等待人工催促测试）：
-1. **契约与实现**：确认或更新对应的 `.h` 头文件接口契约，在 `src/` 下完成实现（严禁读写 `tests/`）。
-2. **源码门禁自收敛**：执行 `make check-src`（编译 + 自动格式化 + `clang-tidy` 零告警校验 + 格式终验），如有报错或告警立即修复并重跑，直至返回 0。
-3. **自动唤起 `test` 子代理**：调用 `subagent` 工具（`agent: "test"`），向其说明目标模块、`.h` 头文件路径及接口契约要求，让其在盲盒条件下编写/更新测试、跑通 `make check-test`（`clang-tidy` + `clang-format` + `ruff`），并运行 `make test` 与 `make smoke` 后回传脱敏测试报告。启动子代理后结束当前回复等待后台结果自动唤醒。
-4. **自动修复迭代**：收到 `<background-result>` 后，若存在失败用例，根据失败场景与断言期望修复 `src/` 实现（如属测试侧理解偏差则通过原 `sessionID` 追问 `test` 子代理修正），每次改完 `src/` 必须重新跑通 `make check-src`，再执行 `make test` / `make smoke`（或让 `test` 子代理复验），如此循环直至 `make check-src`、`make check-test`、`make test`、`make smoke` 全部通过后再向用户交付最终总结。
+测试失败时先让 test 子会话只凭契约、自己的测试和脱敏失败摘要核对 oracle 与断言，必要时补充 DIAG 信息。确定测试错误才修测试，确定实现违反契约才交 build。证据不足停止，契约歧义退回 Plan。

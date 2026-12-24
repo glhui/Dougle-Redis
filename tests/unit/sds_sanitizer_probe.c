@@ -54,7 +54,7 @@ static int probe_fuzz(const unsigned int seed) {
     if (model == NULL) {
         return 1;
     }
-    cur = sdsempty();
+    cur = sds_empty();
     if (cur == NULL) {
         free(model);
         return 1;
@@ -62,14 +62,14 @@ static int probe_fuzz(const unsigned int seed) {
     for (round = 0; round < PROBE_ROUNDS; round++) {
         const unsigned int op = rng_next(&state) % 7u;
         if (model_len + 1024 > PROBE_MAX_MODEL && op != 3u) {
-            sdsclear(cur);
+            sds_clear(cur);
             model_len = 0;
         }
         switch (op) {
         case 0: {
             const size_t n = (size_t)(rng_next(&state) % 401u);
             fill_pattern((struct Pattern){.buf = chunk, .len = n, .seed = rng_next(&state)});
-            cur = sdscatlen(cur, chunk, n);
+            cur = sds_concatenate_len(cur, chunk, n);
             if (cur == NULL) {
                 free(model);
                 return 1;
@@ -81,7 +81,7 @@ static int probe_fuzz(const unsigned int seed) {
         case 1: {
             const size_t n = (size_t)(rng_next(&state) % 401u);
             fill_pattern((struct Pattern){.buf = chunk, .len = n, .seed = rng_next(&state)});
-            cur = sdscpylen(cur, (const char *)chunk, n);
+            cur = sds_copy_len(cur, (const char *)chunk, n);
             if (cur == NULL) {
                 free(model);
                 return 1;
@@ -91,13 +91,13 @@ static int probe_fuzz(const unsigned int seed) {
             break;
         }
         case 2:
-            sdsclear(cur);
+            sds_clear(cur);
             model_len = 0;
             break;
         case 3: {
             const size_t add = (size_t)(rng_next(&state) % 601u);
             if (model_len + add <= PROBE_MAX_MODEL) {
-                cur = sdsMakeRoomFor(cur, add);
+                cur = sds_make_room_for(cur, add);
                 if (cur == NULL) {
                     free(model);
                     return 1;
@@ -106,7 +106,7 @@ static int probe_fuzz(const unsigned int seed) {
                 memcpy(cur + model_len, chunk, add);
                 memcpy(model + model_len, chunk, add);
                 model_len += add;
-                sdsIncrLen(cur, (ptrdiff_t)add);
+                sds_increment_len(cur, (ptrdiff_t)add);
             }
             break;
         }
@@ -116,24 +116,24 @@ static int probe_fuzz(const unsigned int seed) {
                 if (k > model_len) {
                     k = model_len;
                 }
-                sdsIncrLen(cur, -(ptrdiff_t)k);
+                sds_increment_len(cur, -(ptrdiff_t)k);
                 model_len -= k;
             }
             break;
         }
         case 5: {
-            char *copy = sdsdup(cur);
+            char *copy = sds_duplicate(cur);
             if (verify_sds(copy, model, model_len)) {
-                sdsfree(copy);
-                sdsfree(cur);
+                sds_free(copy);
+                sds_free(cur);
                 free(model);
                 return 1;
             }
-            sdsfree(copy);
+            sds_free(copy);
             break;
         }
         default:
-            cur = sdsMakeRoomFor(cur, 0);
+            cur = sds_make_room_for(cur, 0);
             if (cur == NULL) {
                 free(model);
                 return 1;
@@ -141,12 +141,12 @@ static int probe_fuzz(const unsigned int seed) {
             break;
         }
         if (verify_sds(cur, model, model_len)) {
-            sdsfree(cur);
+            sds_free(cur);
             free(model);
             return 1;
         }
     }
-    sdsfree(cur);
+    sds_free(cur);
     free(model);
     return zmalloc_used_memory() == baseline ? 0 : 1;
 }

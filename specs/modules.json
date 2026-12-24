@@ -1,0 +1,288 @@
+{
+  "schema_version": 1,
+  "modules": {
+    "zmalloc": {
+      "category": "memory",
+      "spec": "specs/zmalloc.md",
+      "headers": [
+        "src/memory/zmalloc.h"
+      ],
+      "sources": [
+        "src/memory/zmalloc_libc.c"
+      ],
+      "optional_sources": [
+        "src/memory/zmalloc_jemalloc.c"
+      ],
+      "test_patterns": {
+        "unit": [
+          "tests/unit/test_zmalloc*.py"
+        ],
+        "smoke": [
+          "tests/smoke/test_zmalloc*.c"
+        ]
+      },
+      "report": "build/reports/zmalloc.md",
+      "stages": {
+        "plan": "DONE",
+        "test": "READY",
+        "build": "DONE",
+        "verify": "PASS"
+      },
+      "updated_at": "2026-12-24T08:32:44Z",
+      "approved_contract": "97d2ae93973f7781b96abd71eac9c8d47ed1b2bc0b81da727ffb274caafc5b44"
+    },
+    "sds": {
+      "category": "ds",
+      "spec": "specs/sds.md",
+      "headers": [
+        "src/ds/sds.h",
+        "src/ds/sdsalloc.h"
+      ],
+      "sources": [
+        "src/ds/sds.c"
+      ],
+      "optional_sources": [],
+      "test_patterns": {
+        "unit": [
+          "tests/unit/test_sds*.py"
+        ],
+        "smoke": [
+          "tests/smoke/test_sds*.c"
+        ]
+      },
+      "report": "build/reports/sds.md",
+      "stages": {
+        "plan": "DONE",
+        "test": "READY",
+        "build": "DONE",
+        "verify": "PASS"
+      },
+      "updated_at": "2026-12-24T08:32:31Z",
+      "approved_contract": "8d4ce7ca2ff8f920fd5c0b867f30104d4fe84c3bc1c7cdaa34701fd89e2d1ac1"
+    },
+    "adlist": {
+      "category": "ds",
+      "spec": "specs/adlist.md",
+      "headers": [
+        "src/ds/adlist.h"
+      ],
+      "sources": [
+        "src/ds/adlist.c"
+      ],
+      "optional_sources": [],
+      "test_patterns": {
+        "unit": [
+          "tests/unit/test_adlist*.py"
+        ],
+        "smoke": [
+          "tests/smoke/test_adlist*.c"
+        ]
+      },
+      "report": "build/reports/adlist.md",
+      "stages": {
+        "plan": "DONE",
+        "test": "PENDING",
+        "build": "PENDING",
+        "verify": "PENDING"
+      },
+      "updated_at": "2026-12-24T08:32:27Z",
+      "approved_contract": "abfb7152a689d3e053e8da5bab7d7095df98c33236cdcd51d780b6aec4917f28"
+    },
+    "dict": {
+      "category": "ds",
+      "spec": "specs/dict.md",
+      "headers": [
+        "src/ds/dict.h"
+      ],
+      "sources": [
+        "src/ds/dict.c"
+      ],
+      "optional_sources": [],
+      "test_patterns": {
+        "unit": [
+          "tests/unit/test_dict*.py"
+        ],
+        "smoke": [
+          "tests/smoke/test_dict*.c"
+        ]
+      },
+      "report": "build/reports/dict.md",
+      "stages": {
+        "plan": "DONE",
+        "test": "READY",
+        "build": "DONE",
+        "verify": "PASS"
+      },
+      "updated_at": "2026-12-24T12:41:53Z",
+      "approved_contract": "93eafd75bd43b4074f7beca696a89fa20e78147f758e8095a15c837c9ae020da"
+    },
+    "sha1": {
+      "category": "util",
+      "spec": "specs/sha1.md",
+      "headers": [
+        "src/util/sha1.h"
+      ],
+      "sources": [
+        "src/util/sha1.c"
+      ],
+      "optional_sources": [],
+      "test_patterns": {
+        "unit": [
+          "tests/unit/test_sha1*.py"
+        ],
+        "smoke": [
+          "tests/smoke/test_sha1*.c"
+        ]
+      },
+      "report": "build/reports/sha1.md",
+      "stages": {
+        "plan": "DONE",
+        "test": "READY",
+        "build": "DONE",
+        "verify": "PASS"
+      },
+      "updated_at": "2026-12-24T09:24:52Z",
+      "approved_contract": "e75f58e084e661f6100d2d016eb8dd2a0ea4f45dc24f66d48d02e7ea4c29653b"
+    },
+    "crc16": {
+      "category": "util",
+      "spec": "specs/crc16.md",
+      "headers": [
+        "src/util/crc16.h"
+      ],
+      "sources": [
+        "src/util/crc16.c"
+      ],
+      "optional_sources": [],
+      "test_patterns": {
+        "unit": [
+          "tests/unit/test_crc16*.py"
+        ],
+        "smoke": [
+          "tests/smoke/test_crc16*.c"
+        ]
+      },
+      "report": "build/reports/crc16.md",
+      "stages": {
+        "plan": "DONE",
+        "test": "READY",
+        "build": "DONE",
+        "verify": "PASS"
+      },
+      "updated_at": "2026-12-24T11:06:13Z",
+      "approved_contract": "57efe4fbc1b1cabe577b53169baec06b77f85986cf55c3e05599dfd14b593ae2"
+    },
+    "crc64": {
+      "category": "util",
+      "spec": "specs/crc64.md",
+      "headers": [
+        "src/util/crc64.h"
+      ],
+      "sources": [
+        "src/util/crc64.c"
+      ],
+      "optional_sources": [],
+      "test_patterns": {
+        "unit": [
+          "tests/unit/test_crc64*.py"
+        ],
+        "smoke": [
+          "tests/smoke/test_crc64*.c"
+        ]
+      },
+      "report": "build/reports/crc64.md",
+      "stages": {
+        "plan": "DONE",
+        "test": "READY",
+        "build": "DONE",
+        "verify": "PASS"
+      },
+      "updated_at": "2026-12-24T11:04:20Z",
+      "approved_contract": "91bc2f079342cd4e194417d5eb3918683eac1c2172e279bc79b93fa80734d05a"
+    },
+    "endianconv": {
+      "category": "util",
+      "spec": "specs/endianconv.md",
+      "headers": [
+        "src/util/endianconv.h"
+      ],
+      "sources": [
+        "src/util/endianconv.c"
+      ],
+      "optional_sources": [],
+      "test_patterns": {
+        "unit": [
+          "tests/unit/test_endianconv*.py"
+        ],
+        "smoke": [
+          "tests/smoke/test_endianconv*.c"
+        ]
+      },
+      "report": "build/reports/endianconv.md",
+      "stages": {
+        "plan": "DONE",
+        "test": "READY",
+        "build": "DONE",
+        "verify": "PASS"
+      },
+      "updated_at": "2026-12-24T12:13:56Z",
+      "approved_contract": "db00f36d754382c0a70fc6e9777a5cdf2395b7723d731ed02a56bed7a36baf0a"
+    },
+    "siphash": {
+      "category": "util",
+      "spec": "specs/siphash.md",
+      "headers": [
+        "src/util/siphash.h"
+      ],
+      "sources": [
+        "src/util/siphash.c"
+      ],
+      "optional_sources": [],
+      "test_patterns": {
+        "unit": [
+          "tests/unit/test_siphash*.py"
+        ],
+        "smoke": [
+          "tests/smoke/test_siphash*.c"
+        ]
+      },
+      "report": "build/reports/siphash.md",
+      "stages": {
+        "plan": "DONE",
+        "test": "READY",
+        "build": "DONE",
+        "verify": "PASS"
+      },
+      "updated_at": "2026-12-24T12:16:19Z",
+      "approved_contract": "b84fc5850d1e7fe4c006801d33661c5741ec1ea8bfc798b90f63005bd0576451"
+    },
+    "pqsort": {
+      "category": "util",
+      "spec": "specs/pqsort.md",
+      "headers": [
+        "src/util/pqsort.h"
+      ],
+      "sources": [
+        "src/util/pqsort.c"
+      ],
+      "optional_sources": [],
+      "test_patterns": {
+        "unit": [
+          "tests/unit/test_pqsort*.py"
+        ],
+        "smoke": [
+          "tests/smoke/test_pqsort*.c"
+        ]
+      },
+      "report": "build/reports/pqsort.md",
+      "stages": {
+        "plan": "DONE",
+        "test": "READY",
+        "build": "DONE",
+        "verify": "PASS"
+      },
+      "updated_at": "2026-12-24T13:28:23Z",
+      "approved_contract": "4de006a7108a9e3b6c60ea21ee8aee4c3f0a73b7378ad7ab8aa0db221cef4d5c"
+    }
+  }
+}

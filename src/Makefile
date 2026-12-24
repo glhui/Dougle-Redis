@@ -49,6 +49,15 @@ SERVER_MAIN_OBJ = $(OBJ_DIR)/core/server.o
 TEST_OBJECTS = $(filter-out $(SERVER_MAIN_OBJ),$(OBJECTS))
 TEST_LIB = $(BUILD_DIR)/libdougle_test.so
 
+SAN_DIR = $(BUILD_DIR)/sanitize
+SAN_OBJ_DIR = $(SAN_DIR)/obj
+SAN_SOURCES = $(filter-out core/server.c,$(SOURCES))
+SAN_OBJECTS = $(patsubst %.c,$(SAN_OBJ_DIR)/%.o,$(SAN_SOURCES))
+SAN_DEPS = $(SAN_OBJECTS:.o=.d)
+SAN_CFLAGS = $(filter-out -O2,$(CFLAGS)) -O1 -fno-omit-frame-pointer -fsanitize=address,undefined
+SAN_LDFLAGS = $(LDFLAGS) -fsanitize=address,undefined
+SAN_LIB = $(SAN_DIR)/libdougle_test.so
+
 # ---------- 分配器选择 ----------
 ifeq ($(MALLOC),libc)
   CFLAGS += -DUSE_MALLOC_LIBC
@@ -63,7 +72,7 @@ endif
 MALLOC_STAMP = $(BUILD_DIR)/.malloc-choice
 PREV_MALLOC := $(shell cat $(MALLOC_STAMP) 2>/dev/null)
 ifneq ($(PREV_MALLOC),$(MALLOC))
-  $(shell rm -rf $(OBJ_DIR) $(TARGET) $(TEST_LIB); mkdir -p $(BUILD_DIR); echo "$(MALLOC)" > $(MALLOC_STAMP))
+  $(shell rm -rf $(OBJ_DIR) $(SAN_DIR) $(TARGET) $(TEST_LIB); mkdir -p $(BUILD_DIR); echo "$(MALLOC)" > $(MALLOC_STAMP))
 endif
 
 # ---------- 主目标 ----------
@@ -93,6 +102,19 @@ $(OBJ_DIR)/%.o: %.c
 
 -include $(DEPS)
 
+# ---------- Sanitizer 隔离构建（ASan + UBSan，不污染常规 build/obj） ----------
+build-sanitize: $(SAN_LIB)
+
+$(SAN_LIB): $(SAN_OBJECTS)
+	@mkdir -p $(SAN_DIR)
+	$(CC) $(SAN_CFLAGS) -shared $(SAN_LDFLAGS) -o $@ $(SAN_OBJECTS) $(LIBS)
+
+$(SAN_OBJ_DIR)/%.o: %.c
+	@mkdir -p $(dir $@)
+	$(CC) $(SAN_CFLAGS) -MMD -MP -c $< -o $@
+
+-include $(SAN_DEPS)
+
 # ---------- jemalloc 依赖（仅 MALLOC=jemalloc 时） ----------
 # deps/jemalloc 是指向 jemalloc-5.2.1 的软链接；
 # 源码包缺少现成 configure，首次构建前需执行 autogen.sh（依赖 autoconf）。
@@ -106,20 +128,24 @@ $(OBJ_DIR)/%.o: %.c
 ifeq ($(MALLOC),jemalloc)
 # jemalloc.h 等头文件在构建过程中生成，编译业务代码前必须先构建依赖
 $(OBJECTS): | ../deps/jemalloc/lib/libjemalloc.a
+$(SAN_OBJECTS): | ../deps/jemalloc/lib/libjemalloc.a
 TIDY_DEPS = ../deps/jemalloc/lib/libjemalloc.a
 else
 TIDY_DEPS =
 endif
 
-# ---------- 质量门禁（格式化与静态检查） ----------
-TEST_C_SOURCES = $(wildcard ../tests/smoke/*.c ../tests/unit/*.c ../tests/integration/*.c)
-TEST_C_HEADERS = $(wildcard ../tests/smoke/*.h ../tests/unit/*.h ../tests/integration/*.h)
+# ---------- 质量门禁（格式化与静态检查，递归覆盖 tests/** 全子目录） ----------
+TEST_C_SOURCES = $(shell find ../tests -type f -name '*.c' -not -path '*/.*' 2>/dev/null | sort)
+TEST_C_HEADERS = $(shell find ../tests -type f -name '*.h' -not -path '*/.*' 2>/dev/null | sort)
 TEST_C_FILES = $(TEST_C_SOURCES) $(TEST_C_HEADERS)
-TEST_PY_FILES = $(wildcard ../tests/*.py ../tests/unit/*.py ../tests/smoke/*.py ../tests/integration/*.py)
+TEST_PY_FILES = $(shell find ../tests -type f -name '*.py' -not -path '*/.*' -not -path '*/__pycache__/*' 2>/dev/null | sort)
 
 format-src:
-ifneq ($(strip $(ALL_SRC_C) $(ALL_SRC_H)),)
-	$(CLANG_FORMAT) -i $(ALL_SRC_C) $(ALL_SRC_H)
+ifneq ($(strip $(ALL_SRC_C)),)
+	$(CLANG_FORMAT) -i $(ALL_SRC_C)
+endif
+ifneq ($(strip $(ALL_SRC_H)),)
+	$(CLANG_FORMAT) --dry-run --Werror $(ALL_SRC_H)
 endif
 
 format-check-src:
@@ -161,12 +187,14 @@ ifneq ($(strip $(TEST_PY_FILES)),)
 	cd .. && python3 -m ruff check tests
 endif
 
-check-test:
+check-test-raw:
 	$(MAKE) format-test
 	$(MAKE) tidy-test
 	$(MAKE) format-check-test
 
-# ---------- 测试 ----------
+check-test: check-test-raw
+
+# ---------- 开发者手动全量测试入口（Agent 请使用解耦的 test-mod / gate-mod） ----------
 SMOKE_SOURCES = $(wildcard ../tests/smoke/test_*.c)
 SMOKE_BINS = $(patsubst ../tests/smoke/%.c,../bin/smoke_%,$(SMOKE_SOURCES))
 
@@ -197,6 +225,6 @@ clean:
 distclean: clean
 	cd ../deps && $(MAKE) distclean
 
-.PHONY: all clean distclean test smoke \
+.PHONY: all build-sanitize clean distclean test smoke \
         format-src format-check-src tidy-src check-src \
-        format-test format-check-test tidy-test check-test
+        format-test format-check-test tidy-test check-test check-test-raw
