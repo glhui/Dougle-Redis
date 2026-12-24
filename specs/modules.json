@@ -81,12 +81,12 @@
       "report": "build/reports/adlist.md",
       "stages": {
         "plan": "DONE",
-        "test": "PENDING",
-        "build": "PENDING",
-        "verify": "PENDING"
+        "test": "READY",
+        "build": "DONE",
+        "verify": "PASS"
       },
-      "updated_at": "2026-12-24T08:32:27Z",
-      "approved_contract": "abfb7152a689d3e053e8da5bab7d7095df98c33236cdcd51d780b6aec4917f28"
+      "updated_at": "2026-12-24T15:26:54Z",
+      "approved_contract": "8407ef2af6d86c008f305b6588ffdca2e8cb2d184d35beb137a0f8e62d657153"
     },
     "dict": {
       "category": "ds",
